@@ -1,8 +1,10 @@
 #pragma once
 #include <math.h>
 
-// smooth function
-double f(double x); 
+#define A_INT 0.0
+#define B_INT 20.0
 
-// heavy function
-double g(double x);
+double f(double x);   
+double g(double x);   
+
+static inline double exact_value(void) { return exp(B_INT) - exp(A_INT); }
