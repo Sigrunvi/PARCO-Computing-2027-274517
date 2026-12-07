@@ -27,4 +27,4 @@ gmon.out
 *.swp
 *~
 .DS_Store
- 
+ .venv/
