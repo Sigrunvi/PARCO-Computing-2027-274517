@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Kjører OpenMP-versjonene for ulike trådantall og schedules, med oppvarming
+# + gjentakelser, og lagrer alle målinger i results/omp.csv.
+#
+# Bruk (fra rotmappen i repoet):
+#   ./scripts/run_omp.sh                       # standard: N=1e8, 1-8 tråder, 5 gjentakelser
+#   THREADS="1 2 4 8 16 32" REPS=10 ./scripts/run_omp.sh
+
+set -euo pipefail
+
+N=${N:-100000000}                                      # fast N (sterk skalering)
+THREADS=${THREADS:-"1 2 4 8"}                         # trådantall
+SCHEDULES=${SCHEDULES:-"static dynamic,1000 guided"}   # OMP_SCHEDULE-verdier
+REPS=${REPS:-5}                                        # antall målinger (etter oppvarming)
+OUT=${OUT:-results/omp.csv}
+
+make -s all
+mkdir -p "$(dirname "$OUT")"
+
+# Metadata, så resultatene kan reproduseres
+META="${OUT%.csv}_meta.txt"
+{
+  echo "date:      $(date -Iseconds)"
+  echo "host:      $(hostname)"
+  echo "commit:    $(git rev-parse --short HEAD 2>/dev/null || echo unknown)$(git diff --quiet 2>/dev/null || echo ' (uncommitted changes)')"
+  echo "compiler:  $(gcc --version | head -n1)"
+  echo "cpu:       $(lscpu 2>/dev/null | grep 'Model name' | sed 's/Model name:[[:space:]]*//' || sysctl -n machdep.cpu.brand_string 2>/dev/null || echo unknown)"
+  echo "cores:     $(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo unknown)"
+  echo "n:         $N"
+  echo "threads:   $THREADS"
+  echo "schedules: $SCHEDULES"
+  echo "reps:      $REPS (+1 warm-up, not saved)"
+} > "$META"
+
+echo "rule,integrand,schedule,threads,n,rep,result,rel_error,time_s,tmin_s,tmax_s" > "$OUT"
+
+for s in $SCHEDULES; do
+  for p in $THREADS; do
+    for rule in trap simpson; do
+      bin=./bin/omp_$rule
+      export OMP_NUM_THREADS="$p" OMP_SCHEDULE="$s"
+      "$bin" "$N" > /dev/null                          # oppvarming
+      for rep in $(seq 1 "$REPS"); do
+        # omp skriver: rule,integrand,threads,n,result,rel_error,time_s,tmin_s,tmax_s
+        "$bin" "$N" | awk -F, -v s="${s/,/:}" -v r="$rep" 'BEGIN{OFS=","} {print $1,$2,s,$3,$4,r,$5,$6,$7,$8,$9}' >> "$OUT"
+      done
+    done
+    echo "  ferdig: schedule=$s threads=$p"
+  done
+done
+
+echo "Lagret $(($(wc -l < "$OUT") - 1)) målinger i $OUT  (metadata: $META)"

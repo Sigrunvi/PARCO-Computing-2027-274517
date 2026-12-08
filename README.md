@@ -61,3 +61,15 @@ make convergence     # same as: make && ./scripts/convergence.sh
 ```
 
 This runs both rules for n = 2, 4, …, 2^26 and writes `results/convergence.csv`.
+
+TODO:
+Det som gir reproduserbarhet er at README oppgir:
+
+hvilke moduler eller apt-pakker som trengs, med versjoner (f.eks. gcc 9.1, mpich 3.2)
+make for å bygge
+PBS-skriptene du brukte til kjøringene
+requirements.txt for plottene
+
+
+TODO:
+plottene lages med python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
