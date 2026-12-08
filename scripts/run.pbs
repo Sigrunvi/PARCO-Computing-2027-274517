@@ -1,0 +1,13 @@
+#!/ bin / bash
+#PBS -N parco_run # Job name
+#PBS -o run.out # Output files
+#PBS -e run.err # Error files
+#PBS -q shortCPUQ # Queue name
+#PBS -l walltime=0:30:00 # Set the maximum wall time
+#PBS -l select=1:ncpus=10
+#PBS -l mem=1mb # Set the memory # Load modules
+module load GCC/13.3.0
+
+# Select the working directory
+cd $PBS_O_WORKDIR            # rootfolder
+bash ./scripts/run_omp.sh
