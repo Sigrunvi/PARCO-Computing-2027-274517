@@ -9,7 +9,7 @@
 set -euo pipefail
 
 N=${N:-100000000}                                      # fast N (sterk skalering)
-THREADS=${THREADS:-"1 2 4 8"}                         # trådantall
+THREADS=${THREADS:-"1 2 4 8 16"}                       # trådantall
 SCHEDULES=${SCHEDULES:-"static dynamic,1000 guided"}   # OMP_SCHEDULE-verdier
 REPS=${REPS:-5}                                        # antall målinger (etter oppvarming)
 OUT=${OUT:-results/omp.csv}
