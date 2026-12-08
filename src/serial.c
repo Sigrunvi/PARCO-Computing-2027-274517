@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <inttypes.h>
-#include <time.h>
+#include "timer.h"
 #include "integrand.h"
 
 typedef double (*rule_fn)(double (*)(double), double, double, int64_t);
@@ -25,12 +25,6 @@ double simpson(double (*f)(double), double a, double b, int64_t n) {
         sum += (i % 2 == 0) ? 2.0 * fx : 4.0 * fx;
     }
     return sum * h / 3.0;
-}
-
-static double now(void) {
-    struct timespec t;
-    clock_gettime(CLOCK_MONOTONIC, &t);
-    return t.tv_sec + 1e-9 * t.tv_nsec;
 }
 
 int main(int argc, char **argv) {

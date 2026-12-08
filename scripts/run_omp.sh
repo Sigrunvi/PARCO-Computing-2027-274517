@@ -13,6 +13,7 @@ THREADS=${THREADS:-"1 2 4 8"}                         # trådantall
 SCHEDULES=${SCHEDULES:-"static dynamic,1000 guided"}   # OMP_SCHEDULE-verdier
 REPS=${REPS:-5}                                        # antall målinger (etter oppvarming)
 OUT=${OUT:-results/omp.csv}
+TOUT=${TOUT:-results/omp_threads.csv}                # tid per tråd
 
 make -s all
 mkdir -p "$(dirname "$OUT")"
@@ -32,21 +33,25 @@ META="${OUT%.csv}_meta.txt"
   echo "reps:      $REPS (+1 warm-up, not saved)"
 } > "$META"
 
-echo "rule,integrand,schedule,threads,n,rep,result,rel_error,time_s,tmin_s,tmax_s" > "$OUT"
+echo "rule,integrand,n,threads,schedule,chunk,rep,result,rel_error,time_s,tmin_s,tmax_s" > "$OUT"
+echo "rule,integrand,n,threads,schedule,chunk,rep,tid,time_s" > "$TOUT"
 
 for s in $SCHEDULES; do
   for p in $THREADS; do
     for rule in trap simpson; do
       bin=./bin/omp_$rule
       export OMP_NUM_THREADS="$p" OMP_SCHEDULE="$s"
-      "$bin" "$N" > /dev/null                          # oppvarming
+      sched=${s%%,*}; chunk=${s#*,}; [ "$chunk" = "$s" ] && chunk=0
+      "$bin" "$N" > /dev/null 2>&1                         # oppvarming
       for rep in $(seq 1 "$REPS"); do
         # omp skriver: rule,integrand,threads,n,result,rel_error,time_s,tmin_s,tmax_s
-        "$bin" "$N" | awk -F, -v s="${s/,/:}" -v r="$rep" 'BEGIN{OFS=","} {print $1,$2,s,$3,$4,r,$5,$6,$7,$8,$9}' >> "$OUT"
+        # stderr: rule,integrand,threads,n,tid,time_s  -> omp_threads.csv
+        "$bin" "$N" 2> >(awk -F, -v s="$sched" -v c="$chunk" -v r="$rep" 'BEGIN{OFS=","} {print $1,$2,$4,$3,s,c,r,$5,$6}' >> "$TOUT") \
+          | awk -F, -v s="$sched" -v c="$chunk" -v r="$rep" 'BEGIN{OFS=","} {print $1,$2,$4,$3,s,c,r,$5,$6,$7,$8,$9}' >> "$OUT"
       done
     done
     echo "  ferdig: schedule=$s threads=$p"
   done
 done
 
-echo "Lagret $(($(wc -l < "$OUT") - 1)) målinger i $OUT  (metadata: $META)"
+echo "Lagret $(($(wc -l < "$OUT") - 1)) målinger i $OUT  (metadata: $META, per tråd: $TOUT)"
