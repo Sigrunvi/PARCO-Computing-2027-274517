@@ -1,0 +1,10 @@
+date:      2026-12-08T10:51:57+01:00
+host:      hpc3-c10-n01.unitn.it
+commit:    6b01fc4 (uncommitted changes)
+compiler:  gcc (GCC) 13.3.0
+cpu:       Intel(R) Xeon(R) Gold 6252N CPU @ 2.30GHz
+cores:     10
+n:         100000000
+threads:   1 2 4 8
+schedules: static dynamic,1000 guided
+reps:      5 (+1 warm-up, not saved)

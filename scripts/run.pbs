@@ -1,11 +1,10 @@
 #!/bin/bash
-#PBS -N parco_run # Job name
-#PBS -o run.out # Output files
-#PBS -e run.err # Error files
-#PBS -q shortCPUQ # Queue name
-#PBS -l walltime=0:30:00 # Set the maximum wall time
-#PBS -l select=1:ncpus=10
-#PBS -l mem=2gb # Set the memory # Load modules
+#PBS -N parco_run
+#PBS -o run.out
+#PBS -e run.err
+#PBS -q shortCPUQ
+#PBS -l walltime=0:30:00
+#PBS -l select=1:ncpus=10:mem=1gb
 module load GCC/13.3.0
 
 # Select the working directory
