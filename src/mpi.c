@@ -1,0 +1,89 @@
+#include <math.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <mpi.h>
+#include "integrand.h"
+
+static void block_range(int64_t n, int rank, int size, int64_t *lo, int64_t *hi) {
+    int64_t m = n - 1;                 /* antall indre punkter */
+    int64_t q = m / size;
+    int64_t r = m % size;
+    *lo = 1 + rank * q + (rank < r ? rank : r);
+    *hi = *lo + q + (rank < r ? 1 : 0);
+}
+
+/* Lokal delsum (uten endepunkter og uten faktor h) */
+static double local_sum(double (*fn)(double), double a, double h, int64_t lo, int64_t hi) {
+    double sum = 0.0;
+    for (int64_t i = lo; i < hi; i++) {
+        double fx = fn(a + i * h);
+#ifdef SIMPSON
+        sum += (i % 2 == 0) ? 2.0 * fx : 4.0 * fx;
+#else
+        sum += fx;
+#endif
+    }
+    return sum;
+}
+
+int main(int argc, char **argv) {
+    MPI_Init(&argc, &argv);
+    int rank;
+    int size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    const double a = A_INT;
+    const double b = B_INT;
+    const double exact = exact_value();
+    int64_t n = (argc > 1) ? atoll(argv[1]) : 1000;
+
+#ifdef SIMPSON
+    const char *name = "simpson";
+    if (n % 2 != 0) {
+        if (rank == 0) fprintf(stderr, "Simpson krever partall n\n");
+        MPI_Abort(MPI_COMM_WORLD, 1);
+    }
+#else
+    const char *name = "trapezoid";
+#endif
+
+    double h = (b - a) / n;
+    int64_t lo;
+    int64_t hi;
+    block_range(n, rank, size, &lo, &hi);
+
+    double (*fns[2])(double) = {f, g};
+    const char *fnames[2] = {"smooth", "heavy"};
+
+    /* stdout (rank 0): rule,integrand,procs,n,result,rel_error,time_s,tmin_s,tmax_s */
+    for (int k = 0; k < 2; k++) {
+        MPI_Barrier(MPI_COMM_WORLD);           /* felles start */
+        double t0 = MPI_Wtime();
+
+        double my = local_sum(fns[k], a, h, lo, hi);
+        double tcomp = MPI_Wtime() - t0;       /* ren beregningstid per rank */
+
+        double total = 0.0;
+        MPI_Reduce(&my, &total, 1, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
+        double t1 = MPI_Wtime();
+
+        double tmin, tmax;
+        MPI_Reduce(&tcomp, &tmin, 1, MPI_DOUBLE, MPI_MIN, 0, MPI_COMM_WORLD);
+        MPI_Reduce(&tcomp, &tmax, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD);
+
+        if (rank == 0) {
+#ifdef SIMPSON
+            double r = (total + fns[k](a) + fns[k](b)) * h / 3.0;
+#else
+            double r = (total + 0.5 * (fns[k](a) + fns[k](b))) * h;
+#endif
+            printf("%s,%s,%d,%lld,%.16e,%.3e,%.6f,%.6f,%.6f\n", name, fnames[k], size,
+                   (long long)n, r, fabs(r - exact) / fabs(exact), t1 - t0, tmin, tmax);
+        }
+    }
+
+    MPI_Finalize();
+    return 0;
+}

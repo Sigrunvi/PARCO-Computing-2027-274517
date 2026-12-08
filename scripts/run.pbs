@@ -9,4 +9,4 @@ module load GCC/13.3.0
 
 # Select the working directory
 cd $PBS_O_WORKDIR            # rootfolder
-bash ./scripts/run_omp.sh
+bash ./scripts/run_mpi.sh

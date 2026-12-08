@@ -18,6 +18,17 @@ bin/omp_trap: src/omp.c src/integrand.c | bin
 bin/omp_simpson: src/omp.c src/integrand.c | bin
 	$(CC) $(CFLAGS) -fopenmp -DSIMPSON $^ -o $@ $(LDLIBS)
 
+# MPI (bygges separat: make mpi)
+MPICC := mpicc
+
+mpi: bin/mpi_trap bin/mpi_simpson
+
+bin/mpi_trap: src/mpi.c src/integrand.c | bin
+	$(MPICC) $(CFLAGS) $^ -o $@ $(LDLIBS)
+
+bin/mpi_simpson: src/mpi.c src/integrand.c | bin
+	$(MPICC) $(CFLAGS) -DSIMPSON $^ -o $@ $(LDLIBS)
+
 bin:
 	mkdir -p bin
 
