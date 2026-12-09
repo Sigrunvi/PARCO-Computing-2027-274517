@@ -79,7 +79,7 @@ int main(int argc, char **argv) {
                     (long long)n, t, thread_times[t]);
         }
         printf("%s,%s,%d,%lld,%.16e,%.3e,%.6f,%.6f,%.6f\n", name, fnames[k], p,
-               (long long)n, r, fabs(r - exact), t1 - t0, tmin, tmax);
+               (long long)n, r, fabs(r - exact) / fabs(exact), t1 - t0, tmin, tmax);
     }
     return 0;
 }
