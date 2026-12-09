@@ -63,15 +63,21 @@ int main(int argc, char **argv) {
         double t0 = MPI_Wtime();
 
         double my = local_sum(fns[k], a, h, lo, hi);
-        double tcomp = MPI_Wtime() - t0;       /* ren beregningstid per rank */
+        double tc = MPI_Wtime();
+        double tcomp = tc - t0;                /* ren beregningstid per rank */
 
         double total = 0.0;
         MPI_Reduce(&my, &total, 1, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
         double t1 = MPI_Wtime();
+        double tred = t1 - tc;                 /* venting + reduksjon */
 
         double tmin, tmax;
         MPI_Reduce(&tcomp, &tmin, 1, MPI_DOUBLE, MPI_MIN, 0, MPI_COMM_WORLD);
         MPI_Reduce(&tcomp, &tmax, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD);
+
+        double mine[2] = {tcomp, tred};
+        double *all = (rank == 0) ? malloc(2 * (size_t)size * sizeof(double)) : NULL;
+        MPI_Gather(mine, 2, MPI_DOUBLE, all, 2, MPI_DOUBLE, 0, MPI_COMM_WORLD);
 
         if (rank == 0) {
 #ifdef SIMPSON
@@ -81,6 +87,11 @@ int main(int argc, char **argv) {
 #endif
             printf("%s,%s,%d,%lld,%.16e,%.3e,%.6f,%.6f,%.6f\n", name, fnames[k], size,
                    (long long)n, r, fabs(r - exact) / fabs(exact), t1 - t0, tmin, tmax);
+            /* per-rank linjer: R,rule,integrand,n,procs,rank,t_comp,t_reduce */
+            for (int q = 0; q < size; q++)
+                printf("R,%s,%s,%lld,%d,%d,%.6f,%.6f\n", name, fnames[k],
+                       (long long)n, size, q, all[2 * q], all[2 * q + 1]);
+            free(all);
         }
     }
 
