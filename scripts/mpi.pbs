@@ -1,0 +1,26 @@
+#!/bin/bash
+# MPI experiment: strong + weak scaling on 2 nodes x 16 ranks.
+# Submit from the repository root:  qsub scripts/mpi.pbs
+#PBS -N parco_mpi
+#PBS -j oe
+#PBS -o pbs_mpi.out
+#PBS -q shortCPUQ
+#PBS -l walltime=0:30:00
+#PBS -l select=2:ncpus=16:mpiprocs=16:mem=2gb
+#PBS -l place=scatter
+
+module load MPICH/4.3.0-GCC-14.2.0
+
+cd "$PBS_O_WORKDIR"
+
+# Keep a copy of everything this job prints in results/logs/ (tracked by git)
+mkdir -p results/logs
+LOG="results/logs/mpi_${PBS_JOBID%%.*}.log"
+exec > >(tee "$LOG") 2>&1
+
+echo "job: $PBS_JOBID"
+mpirun -np 32 hostname | sort | uniq -c     # check that we really got 2 nodes
+
+# One MPI rank per core, pinned (MPICH/Hydra)
+export MPI_BIND="-bind-to core"
+bash ./scripts/run_mpi.sh

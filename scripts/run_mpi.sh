@@ -15,6 +15,8 @@ PROCS=${PROCS:-"1 2 4 8 16 32"}
 REPS=${REPS:-5}
 OUT=${OUT:-results/mpi.csv}
 RANKS="${OUT%.csv}_ranks.csv"
+MPI_BIND=${MPI_BIND:-"-bind-to core"}   # pin one rank per core (MPICH/Hydra)
+export OMP_NUM_THREADS=1                # pure MPI: no extra threads per rank
 
 # Under PBS: bruk nodene jobben fikk tildelt
 HOSTS=""
@@ -34,6 +36,10 @@ META="${OUT%.csv}_meta.txt"
   echo "n:        strong=$N  weak=$N0*p"
   echo "procs:    $PROCS"
   echo "reps:     $REPS (+1 warm-up, not saved)"
+  echo "binding:  $MPI_BIND"
+  echo "cflags:   $(make -n -B bin/mpi_trap 2>/dev/null | grep -m1 -- "-o bin")"
+  echo "modules:  ${LOADEDMODULES:-none}"
+  echo "job:      ${PBS_JOBID:-none}"
 } > "$META"
 
 echo "scaling,rule,integrand,n,procs,rep,result,rel_error,time_s,tmin_s,tmax_s" > "$OUT"
@@ -43,11 +49,11 @@ run() {   # $1=scaling $2=procs $3=n
   local scaling=$1 p=$2 n=$3
   for rule in trap simpson; do
     bin=./bin/mpi_$rule
-    mpirun $HOSTS -np "$p" "$bin" "$n" > /dev/null          # oppvarming
+    mpirun $HOSTS $MPI_BIND -np "$p" "$bin" "$n" > /dev/null          # oppvarming
     for rep in $(seq 1 "$REPS"); do
       # mpi skriver: rule,integrand,procs,n,result,rel_error,time_s,tmin_s,tmax_s
       # pluss per-rank linjer: R,rule,integrand,n,procs,rank,t_comp,t_reduce
-      mpirun $HOSTS -np "$p" "$bin" "$n" \
+      mpirun $HOSTS $MPI_BIND -np "$p" "$bin" "$n" \
         | awk -F, -v s="$scaling" -v r="$rep" -v rf="$RANKS" 'BEGIN{OFS=","}
             $1=="R" { if (s=="strong") print $2,$3,$4,$5,r,$6,$7,$8 >> rf; next }
                     { print s,$1,$2,$4,$3,r,$5,$6,$7,$8,$9 }' >> "$OUT"

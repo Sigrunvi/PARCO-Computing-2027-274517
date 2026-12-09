@@ -1,0 +1,28 @@
+#!/bin/bash
+# Serial + OpenMP experiments on ONE node, so that all timings come from the
+# same CPU and the speedup baseline is valid.
+# Submit from the repository root:  qsub scripts/omp.pbs
+#PBS -N parco_omp
+#PBS -j oe
+#PBS -o pbs_omp.out
+#PBS -q shortCPUQ
+#PBS -l walltime=0:30:00
+#PBS -l select=1:ncpus=16:mem=2gb
+# ncpus must be >= the largest thread count in THREADS (run_omp.sh)
+
+module load GCC/14.2.0 
+
+cd "$PBS_O_WORKDIR"
+
+mkdir -p results/logs
+LOG="results/logs/omp_${PBS_JOBID%%.*}.log"
+exec > >(tee "$LOG") 2>&1
+
+echo "job: $PBS_JOBID"
+
+# Pin each thread to its own core, neighbouring threads on neighbouring cores
+export OMP_PROC_BIND=close
+export OMP_PLACES=cores
+
+bash ./scripts/run_serial.sh
+bash ./scripts/run_omp.sh

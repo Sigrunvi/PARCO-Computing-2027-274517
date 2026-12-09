@@ -14,6 +14,8 @@ SCHEDULES=${SCHEDULES:-"static dynamic,1000 guided"}   # OMP_SCHEDULE-verdier
 REPS=${REPS:-5}                                        # antall målinger (etter oppvarming)
 OUT=${OUT:-results/omp.csv}
 TOUT=${TOUT:-results/omp_threads.csv}                # tid per tråd
+export OMP_PROC_BIND=${OMP_PROC_BIND:-close}
+export OMP_PLACES=${OMP_PLACES:-cores}
 
 make -s all
 mkdir -p "$(dirname "$OUT")"
@@ -31,6 +33,11 @@ META="${OUT%.csv}_meta.txt"
   echo "threads:   $THREADS"
   echo "schedules: $SCHEDULES"
   echo "reps:      $REPS (+1 warm-up, not saved)"
+  echo "omp_proc_bind: $OMP_PROC_BIND"
+  echo "omp_places:    $OMP_PLACES"
+  echo "cflags:    $(make -n -B bin/omp_trap 2>/dev/null | grep -m1 -- "-o bin")"
+  echo "modules:   ${LOADEDMODULES:-none}"
+  echo "job:       ${PBS_JOBID:-none}"
 } > "$META"
 
 echo "rule,integrand,n,threads,schedule,chunk,rep,result,rel_error,time_s,tmin_s,tmax_s" > "$OUT"
