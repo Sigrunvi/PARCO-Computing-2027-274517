@@ -5,6 +5,14 @@
 #include <mpi.h>
 #include "integrand.h"
 
+/*
+ * Fordeling av de indre punktene i = 1 .. n-1 mellom rankene:
+ *   blokk (standard): rank r får et sammenhengende intervall [lo, hi), step = 1
+ *   syklisk (-DCYCLIC): rank r får punktene 1+r, 1+r+P, 1+r+2P, ... (step = P)
+ * Med syklisk fordeling får hver rank en jevn blanding av billige (små x) og
+ * dyre (store x) punkter for g(x), uten noen kostmodell.
+ */
+#ifndef CYCLIC
 static void block_range(int64_t n, int rank, int size, int64_t *lo, int64_t *hi) {
     int64_t m = n - 1;                 /* antall indre punkter */
     int64_t q = m / size;
@@ -12,11 +20,15 @@ static void block_range(int64_t n, int rank, int size, int64_t *lo, int64_t *hi)
     *lo = 1 + rank * q + (rank < r ? rank : r);
     *hi = *lo + q + (rank < r ? 1 : 0);
 }
+#endif
 
-/* Lokal delsum (uten endepunkter og uten faktor h) */
-static double local_sum(double (*fn)(double), double a, double h, int64_t lo, int64_t hi) {
+/* Lokal delsum (uten endepunkter og uten faktor h).
+ * Simpson-vekten (4 for odde, 2 for jevn i) bestemmes av den globale indeksen i,
+ * så den blir riktig uansett om rankens punkter er sammenhengende eller sykliske. */
+static double local_sum(double (*fn)(double), double a, double h,
+                        int64_t lo, int64_t hi, int64_t step) {
     double sum = 0.0;
-    for (int64_t i = lo; i < hi; i++) {
+    for (int64_t i = lo; i < hi; i += step) {
         double fx = fn(a + i * h);
 #ifdef SIMPSON
         sum += (i % 2 == 0) ? 2.0 * fx : 4.0 * fx;
@@ -52,7 +64,15 @@ int main(int argc, char **argv) {
     double h = (b - a) / n;
     int64_t lo;
     int64_t hi;
+    int64_t step;
+#ifdef CYCLIC
+    lo = 1 + rank;                     /* første indre punkt for denne ranken */
+    hi = n;                            /* alle indre punkter: i < n */
+    step = size;                       /* hopp P punkter */
+#else
     block_range(n, rank, size, &lo, &hi);
+    step = 1;
+#endif
 
     double (*fns[2])(double) = {f, g};
     const char *fnames[2] = {"smooth", "heavy"};
@@ -62,7 +82,7 @@ int main(int argc, char **argv) {
         MPI_Barrier(MPI_COMM_WORLD);           /* felles start */
         double t0 = MPI_Wtime();
 
-        double my = local_sum(fns[k], a, h, lo, hi);
+        double my = local_sum(fns[k], a, h, lo, hi, step);
         double tc = MPI_Wtime();
         double tcomp = tc - t0;                /* ren beregningstid per rank */
 

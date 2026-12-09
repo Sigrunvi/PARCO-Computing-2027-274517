@@ -13,8 +13,9 @@ Forventede CSV-filer (header i første linje):
   serial.csv       rule,integrand,n,rep,result,rel_error,time_s
   omp.csv          rule,integrand,n,threads,schedule,chunk,rep,result,rel_error,time_s
   omp_threads.csv  rule,integrand,n,threads,schedule,chunk,rep,tid,time_s
-  mpi.csv          scaling,rule,integrand,n,procs,rep,result,rel_error,time_s
-  mpi_ranks.csv    rule,integrand,n,procs,rep,rank,t_comp,t_reduce
+  mpi.csv          scaling,rule,integrand,n,procs,rep,result,rel_error,time_s,...,dist
+  mpi_ranks.csv    rule,integrand,n,procs,rep,rank,t_comp,t_reduce,dist
+  (dist = block/cyclic; eldre filer uten dist-kolonne regnes som block)
 
 Figurene lagres både som PDF (til LaTeX) og PNG (til forhåndsvisning).
 """
@@ -65,6 +66,13 @@ def load(results, name):
         print(f"  hopper over figurer som trenger {name} (finnes ikke)")
         return None
     return pd.read_csv(path)
+
+
+def with_dist(df):
+    """Eldre MPI-filer mangler dist-kolonnen: de er blokkfordeling."""
+    if "dist" not in df.columns:
+        df = df.assign(dist="block")
+    return df
 
 
 def chunk_label(c):
@@ -218,7 +226,8 @@ def fig_mpi_scaling(results, out, rule="trapezoid"):
     df = load(results, "mpi.csv")
     if df is None:
         return
-    df = df[df.rule == rule]
+    df = with_dist(df)
+    df = df[(df.rule == rule) & (df.dist == "block")]   # baseline
     s = summarize(df, ["scaling", "integrand", "procs"])
     fig, axes = plt.subplots(1, 2, figsize=(FULL_W, 2.3))
 
@@ -264,7 +273,8 @@ def fig_mpi_breakdown(results, out, integrand="heavy", rule="trapezoid"):
     df = load(results, "mpi_ranks.csv")
     if df is None:
         return
-    df = df[(df.integrand == integrand) & (df.rule == rule)]
+    df = with_dist(df)
+    df = df[(df.integrand == integrand) & (df.rule == rule) & (df.dist == "block")]
     # per (p, rep): snitt-beregning, ventetid pga ubalanse, og reduksjon
     per_rep = df.groupby(["procs", "rep"]).agg(
         comp_mean=("t_comp", "mean"), comp_max=("t_comp", "max"),
@@ -295,6 +305,35 @@ def fig_mpi_breakdown(results, out, integrand="heavy", rule="trapezoid"):
     save(fig, out, f"fig6_mpi_breakdown_{integrand}")
 
 
+# ----------------------- Fig 7: MPI blokk vs syklisk fordeling -------------
+def fig_mpi_dist(results, out, rule="trapezoid"):
+    df = load(results, "mpi.csv")
+    if df is None:
+        return
+    df = with_dist(df)
+    df = df[(df.rule == rule) & (df.scaling == "strong")]
+    if df.dist.nunique() < 2:
+        print("  hopper over fig7 (trenger både block og cyclic i mpi.csv)")
+        return
+    s = summarize(df, ["dist", "integrand", "procs"])
+    fig, ax = plt.subplots(figsize=(COL_W, 2.3))
+    for dist, color in (("block", BLUE), ("cyclic", ORANGE)):
+        for integrand, ls in (("heavy", "-"), ("smooth", "--")):
+            g = s[(s.dist == dist) & (s.integrand == integrand)].sort_values("procs")
+            if g.empty or (g.procs == 1).sum() == 0:
+                continue
+            t1 = g[g.procs == 1]["median"].iloc[0]
+            ax.plot(g.procs, t1 / (g.procs * g["median"]), "o", ls=ls,
+                    color=color, label=f"{dist}, {integrand}")
+    ax.axhline(1, color=GREY, lw=1, ls="--")
+    ax.set_ylim(0, 1.15)
+    ax.set_xlabel("Number of MPI processes p")
+    ax.set_ylabel(r"Efficiency $T_1 / (p\,T_p)$")
+    pow2_axis(ax, sorted(s.procs.unique()))
+    ax.legend(loc="lower left")
+    save(fig, out, f"fig7_mpi_block_vs_cyclic_{rule}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default="results")
@@ -307,6 +346,7 @@ def main():
     fig_omp_per_thread(args.results, args.out)
     fig_mpi_scaling(args.results, args.out)
     fig_mpi_breakdown(args.results, args.out)
+    fig_mpi_dist(args.results, args.out)
 
 
 if __name__ == "__main__":
