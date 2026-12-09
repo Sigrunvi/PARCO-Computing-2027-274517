@@ -20,6 +20,8 @@ gmon.out
 *.err
 *.o[0-9]*
 *.e[0-9]*
+# ...except the job logs of the runs used in the report
+!results/logs/*.log
  
 # Editor og OS
 .vscode/
@@ -27,8 +29,6 @@ gmon.out
 *.swp
 *~
 .DS_Store
- .venv/
-
 # Python
 .venv/
 __pycache__/
