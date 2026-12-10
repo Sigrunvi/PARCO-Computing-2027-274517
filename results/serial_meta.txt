@@ -1,6 +1,6 @@
-date:     2026-12-07T17:59:04+01:00
-host:     hpc3-c07-n04.unitn.it
-commit:   0612c79 (uncommitted changes)
-compiler: gcc (GCC) 13.3.0
-cpu:      Intel(R) Xeon(R) Gold 6140M CPU @ 2.30GHz
+date:     2026-12-09T13:21:33+01:00
+host:     hpc3-c13-n14.unitn.it
+commit:   2eebed7 (uncommitted changes)
+compiler: gcc (GCC) 14.2.0
+cpu:      Intel(R) Xeon(R) Gold 6418H
 reps:     5 (+1 warm-up, not saved)

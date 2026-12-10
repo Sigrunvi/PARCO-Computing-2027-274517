@@ -1,0 +1,19 @@
+job: 738267.hpc3-head1.unitn.it
+     16 hpc3-c11-n06.unitn.it
+     16 hpc3-c11-n23.unitn.it
+  ferdig: procs=1
+  ferdig: procs=2
+  ferdig: procs=4
+  ferdig: procs=8
+  ferdig: procs=16
+Abort(15) on node 20: Fatal error in internal_Init: Other MPI error
+Abort(15) on node 28: Fatal error in internal_Init: Other MPI error
+Abort(15) on node 16: Fatal error in internal_Init: Other MPI error
+Abort(15) on node 26: Fatal error in internal_Init: Other MPI error
+[proxy:0@hpc3-c11-n06.unitn.it] HYD_pmcd_pmip_control_cmd_cb (proxy/pmip_cb.c:487): assert (!closed) failed
+[proxy:0@hpc3-c11-n06.unitn.it] HYDT_dmxu_poll_wait_for_event (lib/tools/demux/demux_poll.c:76): callback returned error status
+[proxy:0@hpc3-c11-n06.unitn.it] main (proxy/pmip.c:122): demux engine error waiting for event
+[mpiexec@hpc3-c11-n06.unitn.it] HYDT_bscu_wait_for_completion (lib/tools/bootstrap/utils/bscu_wait.c:109): one of the processes terminated badly; aborting
+[mpiexec@hpc3-c11-n06.unitn.it] HYDT_bsci_wait_for_completion (lib/tools/bootstrap/src/bsci_wait.c:21): launcher returned error waiting for completion
+[mpiexec@hpc3-c11-n06.unitn.it] HYD_pmci_wait_for_completion (mpiexec/pmiserv_pmci.c:189): launcher returned error waiting for completion
+[mpiexec@hpc3-c11-n06.unitn.it] main (mpiexec/mpiexec.c:260): process manager error waiting for completion

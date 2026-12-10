@@ -347,7 +347,8 @@ def main():
     fig_mpi_scaling(args.results, args.out)
     fig_mpi_breakdown(args.results, args.out)
     fig_mpi_dist(args.results, args.out)
-
+    fig_omp_scaling(args.results, args.out, rule="simpson")
+    fig_mpi_scaling(args.results, args.out, rule="simpson")
 
 if __name__ == "__main__":
     main()

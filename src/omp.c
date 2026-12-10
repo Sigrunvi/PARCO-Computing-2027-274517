@@ -4,7 +4,6 @@
 #include <stdlib.h>
 #include <inttypes.h>
 #include <omp.h>
-#include "timer.h"
 #include "integrand.h"
 
 #define MAX_THREADS 256
