@@ -1,0 +1,42 @@
+#!/bin/bash
+# Strong scaling with SMALL n, to show where overhead (fork/join, barrier,
+# MPI_Reduce) makes the scaling saturate. Short job, no fixed nodes, so the
+# scheduler can start it quickly. Results go to results/small/ and do not
+# touch the main results (n = 1e8 is taken from results/mpi.csv / omp.csv).
+# Submit from the repository root:  qsub scripts/small.pbs
+#PBS -N parco_small
+#PBS -j oe
+#PBS -o pbs_small.out
+#PBS -q shortCPUQ
+#PBS -l walltime=0:15:00
+#PBS -l select=2:ncpus=16:mpiprocs=16
+#PBS -l place=scatter
+
+module load MPICH/4.3.0-GCC-14.2.0
+cd "$PBS_O_WORKDIR"
+
+mkdir -p results_${PBS_JOBID%%.*}/logs results/small
+LOG="results_${PBS_JOBID%%.*}/logs/small_${PBS_JOBID%%.*}.log"
+exec > >(tee "$LOG") 2>&1
+
+echo "job:   $PBS_JOBID"
+echo "start: $(date -Iseconds)"
+mpirun -np 32 hostname | sort | uniq -c
+
+SIZES=${SIZES:-"100000 1000000 10000000"}   # n=1e4 is too short: times are printed with 1 us resolution
+REPS=${REPS:-20}          # more repetitions: the short runs are noisier
+
+for n in $SIZES; do
+  echo "--- n = $n ($(date +%T)) ---"
+  # OpenMP, static schedule (no imbalance for f), strong scaling only
+  N=$n SCALINGS=strong SCHEDULES=static REPS=$REPS \
+    OMP_PROC_BIND=close OMP_PLACES=cores \
+    OUT=results/small/omp_n$n.csv TOUT=results/small/omp_threads_n$n.csv \
+    bash ./scripts/run_omp.sh || echo "!!! omp n=$n FEILET"
+  # MPI, block distribution; the weak runs are only a by-product here
+  N=$n N0=$n DISTS=block REPS=$REPS MPI_BIND="-bind-to core" \
+    OUT=results/small/mpi_n$n.csv \
+    bash ./scripts/run_mpi.sh || echo "!!! mpi n=$n FEILET"
+done
+
+echo "end:   $(date -Iseconds)"
