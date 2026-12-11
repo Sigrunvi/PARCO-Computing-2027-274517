@@ -11,8 +11,8 @@ kjøres allerede nå (bare serial.csv) og igjen når OpenMP/MPI-målingene er kl
 
 Forventede CSV-filer (header i første linje):
   serial.csv       rule,integrand,n,rep,result,rel_error,time_s
-  omp.csv          rule,integrand,n,threads,schedule,chunk,rep,result,rel_error,time_s
-  omp_threads.csv  rule,integrand,n,threads,schedule,chunk,rep,tid,time_s
+  omp.csv          scaling,rule,integrand,n,threads,schedule,chunk,rep,result,rel_error,time_s
+  omp_threads.csv  scaling,rule,integrand,n,threads,schedule,chunk,rep,tid,time_s
   mpi.csv          scaling,rule,integrand,n,procs,rep,result,rel_error,time_s,...,dist
   mpi_ranks.csv    rule,integrand,n,procs,rep,rank,t_comp,t_reduce,dist
   (dist = block/cyclic; eldre filer uten dist-kolonne regnes som block)
@@ -73,6 +73,13 @@ def with_dist(df):
     if "dist" not in df.columns:
         df = df.assign(dist="block")
     return df
+
+
+def omp_scaling(df, scaling):
+    """Velg strong/weak; eldre OpenMP-filer uten scaling-kolonne er strong."""
+    if "scaling" not in df.columns:
+        return df if scaling == "strong" else df.iloc[0:0]
+    return df[df.scaling == scaling]
 
 
 def chunk_label(c):
@@ -160,6 +167,7 @@ def fig_omp_scaling(results, out, rule="trapezoid"):
     df = load(results, "omp.csv")
     if df is None:
         return
+    df = omp_scaling(df, "strong")
     df = df[df.rule == rule]
     # beste chunk per schedule (eller ta med chunk i nøkkelen om du vil vise alle)
     s = summarize(df, ["integrand", "schedule", "chunk", "threads"])
@@ -197,6 +205,7 @@ def fig_omp_per_thread(results, out, threads=None, integrand="heavy",
     df = load(results, "omp_threads.csv")
     if df is None:
         return
+    df = omp_scaling(df, "strong")
     df = df[(df.integrand == integrand) & (df.rule == rule)]
     threads = threads or df.threads.max()
     df = df[df.threads == threads]
@@ -219,6 +228,41 @@ def fig_omp_per_thread(results, out, threads=None, integrand="heavy",
         ax.grid(axis="x", visible=False)
     axes[0].set_ylabel("Time in loop (s)")
     save(fig, out, f"fig4_omp_per_thread_{integrand}")
+
+
+# ------------------------------- Fig 8: OpenMP weak scaling ---------------
+def fig_omp_weak(results, out, rule="trapezoid"):
+    df = load(results, "omp.csv")
+    if df is None:
+        return
+    df = omp_scaling(df, "weak")
+    df = df[df.rule == rule]
+    if df.empty:
+        print("  hopper over OpenMP weak scaling (ingen weak-data i omp.csv)")
+        return
+    s = summarize(df, ["integrand", "schedule", "chunk", "threads"])
+    t1 = s[s.threads == 1].set_index(["integrand", "schedule", "chunk"])["median"]
+    s["eff"] = s.apply(lambda r: t1[(r.integrand, r.schedule, r.chunk)]
+                       / r["median"], axis=1)
+
+    threads = sorted(s.threads.unique())
+    fig, axes = plt.subplots(1, 2, figsize=(FULL_W, 2.3), sharey=True)
+    for ax, integrand in zip(axes, ["smooth", "heavy"]):
+        ax.axhline(1, color=GREY, lw=1, ls="--", label="Ideal")
+        si = s[s.integrand == integrand]
+        for sched in [x for x in SCHED_COLOR if x in set(si.schedule)]:
+            for chunk, g in si[si.schedule == sched].groupby("chunk"):
+                g = g.sort_values("threads")
+                ax.plot(g.threads, g.eff, "o-", color=SCHED_COLOR[sched],
+                        label=f"{sched}, {chunk_label(chunk)}")
+        ax.set_title(INTEGRAND_LABEL[integrand] + r", $n = n_0 \cdot p$",
+                     loc="left")
+        ax.set_xlabel("Number of threads p")
+        pow2_axis(ax, threads)
+        ax.set_ylim(0, 1.15)
+        ax.legend(loc="lower left")
+    axes[0].set_ylabel(r"Weak efficiency $T_1 / T_p$")
+    save(fig, out, f"fig8_omp_weak_{rule}")
 
 
 # ---------------------------- Fig 5: MPI strong + weak scaling -------------
@@ -349,6 +393,8 @@ def main():
     fig_mpi_dist(args.results, args.out)
     fig_omp_scaling(args.results, args.out, rule="simpson")
     fig_mpi_scaling(args.results, args.out, rule="simpson")
+    fig_omp_weak(args.results, args.out)
+    fig_omp_weak(args.results, args.out, rule="simpson")
 
 if __name__ == "__main__":
     main()
