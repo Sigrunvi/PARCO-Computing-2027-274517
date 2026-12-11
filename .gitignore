@@ -32,3 +32,4 @@ gmon.out
 # Python
 .venv/
 __pycache__/
+README.md

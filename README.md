@@ -1,7 +1,5 @@
 # PARCO-Computing-2027-274517
 
-//from claude
-
 ## Building
 
 Requirements: `gcc` (C11 with GNU extensions) and `make`.
