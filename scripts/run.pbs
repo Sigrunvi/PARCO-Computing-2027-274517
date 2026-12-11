@@ -1,15 +1,39 @@
+
 #!/bin/bash
-#PBS -N parco_run
-#PBS -o run.out
-#PBS -e run.err
+#PBS -N parco_all
+#PBS -j oe
+#PBS -o pbs_all.out
 #PBS -q shortCPUQ
-#PBS -l walltime=0:30:00
+#PBS -l walltime=1:00:00
 #PBS -l select=2:ncpus=16:mpiprocs=16:mem=2gb
 #PBS -l place=scatter
-# 2 noder x 16 MPI-prosesser = 32 totalt (-np må ikke overstige 32)
 
 module load MPICH/4.3.0-GCC-14.2.0
+cd "$PBS_O_WORKDIR"
 
-cd $PBS_O_WORKDIR            # rootfolder
-mpirun -np 32 hostname | sort | uniq -c    # sjekk at vi faktisk fikk 2 noder
-bash ./scripts/run_mpi.sh
+mkdir -p results/logs
+LOG="results/logs/all_${PBS_JOBID%%.*}.log"
+exec > >(tee "$LOG") 2>&1
+
+echo "job:   $PBS_JOBID"
+echo "start: $(date -Iseconds)"
+
+# Which nodes and which CPU model did we get? (one line per node)
+echo "--- nodes / CPU ---"
+mpirun -np 32 hostname | sort | uniq -c
+mpirun -np 32 bash -c 'echo "$(hostname): $(lscpu | grep -m1 "Model name" | sed "s/.*: *//")"' | sort -u
+
+# 1) Serial (baseline + convergence)
+echo "--- serial ($(date +%T)) ---"
+bash ./scripts/run_serial.sh || echo "!!! serial FEILET"
+
+# 2) OpenMP: one thread per core, neighbouring threads on neighbouring cores
+echo "--- openmp ($(date +%T)) ---"
+OMP_PROC_BIND=close OMP_PLACES=cores bash ./scripts/run_omp.sh || echo "!!! openmp FEILET"
+
+# 3) MPI last, so serial/OpenMP results are already saved if MPI fails.
+#    One rank per core, pinned (MPICH/Hydra); 1 thread per rank.
+echo "--- mpi ($(date +%T)) ---"
+MPI_BIND="-bind-to core" bash ./scripts/run_mpi.sh || echo "!!! mpi FEILET"
+
+echo "end:   $(date -Iseconds)"

@@ -25,8 +25,7 @@ static void block_range(int64_t n, int rank, int size, int64_t *lo, int64_t *hi)
 /* Lokal delsum (uten endepunkter og uten faktor h).
  * Simpson-vekten (4 for odde, 2 for jevn i) bestemmes av den globale indeksen i,
  * så den blir riktig uansett om rankens punkter er sammenhengende eller sykliske. */
-static double local_sum(double (*fn)(double), double a, double h,
-                        int64_t lo, int64_t hi, int64_t step) {
+static double local_sum(double (*fn)(double), double a, double h, int64_t lo, int64_t hi, int64_t step) {
     double sum = 0.0;
     for (int64_t i = lo; i < hi; i += step) {
         double fx = fn(a + i * h);
