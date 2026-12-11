@@ -11,8 +11,8 @@
 module load MPICH/4.3.0-GCC-14.2.0
 cd "$PBS_O_WORKDIR"
 
-mkdir -p results/logs
-LOG="results/logs/all_${PBS_JOBID%%.*}.log"
+mkdir -p results_${PBS_JOBID%%.*}/logs
+LOG="results_${PBS_JOBID%%.*}/logs/all_${PBS_JOBID%%.*}.log"
 exec > >(tee "$LOG") 2>&1
 
 echo "job:   $PBS_JOBID"
