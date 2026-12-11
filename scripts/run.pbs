@@ -6,7 +6,7 @@
 #PBS -q shortCPUQ
 #PBS -l walltime=1:00:00
 #PBS -l select=1:ncpus=16:mpiprocs=16:host=hpc3-c13-n09+1:ncpus=16:mpiprocs=16:host=hpc3-c13-n14
-#PBS -l place=scatter
+#PBS -l place=scatter:excl
 
 module load MPICH/4.3.0-GCC-14.2.0
 cd "$PBS_O_WORKDIR"
@@ -22,6 +22,8 @@ echo "start: $(date -Iseconds)"
 echo "--- nodes / CPU ---"
 mpirun -np 32 hostname | sort | uniq -c
 mpirun -np 32 bash -c 'echo "$(hostname): $(lscpu | grep -m1 "Model name" | sed "s/.*: *//")"' | sort -u
+mpirun -np 32 bash -c 'echo "$(hostname): $(grep Cpus_allowed_list /proc/self/status) load=$(cut -d" " -f1 /proc/loadavg)"' | sort
+mpirun -np 32 bash -c 'echo "$(hostname): $(lscpu | grep -E "^Thread|^Core|^Socket" | tr -s " " | tr "\n" " ")"' | sort -u
 
 # 1) Serial (baseline + convergence)
 echo "--- serial ($(date +%T)) ---"
