@@ -31,6 +31,7 @@ double trapezoid(double (*f)(double), double a, double b, int64_t n, double *thr
 double simpson(double (*f)(double), double a, double b, int64_t n, double *thread_times) {
     double h = (b - a) / n;
     double sum = f(a) + f(b);
+    double w;
 
     #pragma omp parallel reduction(+:sum)
     {
@@ -38,7 +39,8 @@ double simpson(double (*f)(double), double a, double b, int64_t n, double *threa
         #pragma omp for schedule(runtime) nowait
         for (int64_t i = 1; i < n; i++) {
             double fx = f(a + i * h);
-            sum += (i % 2 == 0) ? 2.0 * fx : 4.0 * fx;
+            w = 2.0 + 2.0 * (i & 1);
+            sum += w * fx;
         }
         if(thread_times != NULL) {
             thread_times[omp_get_thread_num()] = omp_get_wtime() - t0;

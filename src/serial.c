@@ -20,9 +20,11 @@ double trapezoid(double (*f)(double), double a, double b, int64_t n) {
 double simpson(double (*f)(double), double a, double b, int64_t n) {
     double h = (b - a) / n;
     double sum = f(a) + f(b);
+    double w;
     for (int64_t i = 1; i < n; i++){
         double fx = f(a + i * h);
-        sum += (i % 2 == 0) ? 2.0 * fx : 4.0 * fx;
+        w = 2.0 + 2.0 * (i & 1);
+        sum += w * fx;
     }
     return sum * h / 3.0;
 }

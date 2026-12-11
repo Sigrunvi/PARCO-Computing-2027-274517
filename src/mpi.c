@@ -30,7 +30,8 @@ static double local_sum(double (*fn)(double), double a, double h, int64_t lo, in
     for (int64_t i = lo; i < hi; i += step) {
         double fx = fn(a + i * h);
 #ifdef SIMPSON
-        sum += (i % 2 == 0) ? 2.0 * fx : 4.0 * fx;
+        double w = 2.0 + 2.0 * (i & 1);
+        sum += w * fx;
 #else
         sum += fx;
 #endif
