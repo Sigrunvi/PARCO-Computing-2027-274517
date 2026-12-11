@@ -1,0 +1,47 @@
+job:   753363.hpc3-head1.unitn.it
+start: 2026-12-11T16:42:01+01:00
+     16 hpc3-c03-n15.unitn.it
+     16 hpc3-c12-n20.unitn.it
+--- n = 100000 (16:42:03) ---
+  ferdig: strong schedule=static threads=1
+  ferdig: strong schedule=static threads=2
+  ferdig: strong schedule=static threads=4
+  ferdig: strong schedule=static threads=8
+  ferdig: strong schedule=static threads=16
+Lagret 200 målinger i results/small/omp_n100000.csv  (metadata: results/small/omp_n100000_meta.txt, per tråd: results/small/omp_threads_n100000.csv)
+  ferdig: procs=1
+  ferdig: procs=2
+  ferdig: procs=4
+  ferdig: procs=8
+  ferdig: procs=16
+  ferdig: procs=32
+Lagret 480 målinger i results/small/mpi_n100000.csv og 2520 i results/small/mpi_n100000_ranks.csv  (metadata: results/small/mpi_n100000_meta.txt)
+--- n = 1000000 (16:43:50) ---
+  ferdig: strong schedule=static threads=1
+  ferdig: strong schedule=static threads=2
+  ferdig: strong schedule=static threads=4
+  ferdig: strong schedule=static threads=8
+  ferdig: strong schedule=static threads=16
+Lagret 200 målinger i results/small/omp_n1000000.csv  (metadata: results/small/omp_n1000000_meta.txt, per tråd: results/small/omp_threads_n1000000.csv)
+  ferdig: procs=1
+  ferdig: procs=2
+  ferdig: procs=4
+  ferdig: procs=8
+  ferdig: procs=16
+  ferdig: procs=32
+Lagret 480 målinger i results/small/mpi_n1000000.csv og 2520 i results/small/mpi_n1000000_ranks.csv  (metadata: results/small/mpi_n1000000_meta.txt)
+--- n = 10000000 (16:46:07) ---
+  ferdig: strong schedule=static threads=1
+  ferdig: strong schedule=static threads=2
+  ferdig: strong schedule=static threads=4
+  ferdig: strong schedule=static threads=8
+  ferdig: strong schedule=static threads=16
+Lagret 200 målinger i results/small/omp_n10000000.csv  (metadata: results/small/omp_n10000000_meta.txt, per tråd: results/small/omp_threads_n10000000.csv)
+  ferdig: procs=1
+  ferdig: procs=2
+  ferdig: procs=4
+  ferdig: procs=8
+  ferdig: procs=16
+  ferdig: procs=32
+Lagret 480 målinger i results/small/mpi_n10000000.csv og 2520 i results/small/mpi_n10000000_ranks.csv  (metadata: results/small/mpi_n10000000_meta.txt)
+end:   2026-12-11T16:53:29+01:00

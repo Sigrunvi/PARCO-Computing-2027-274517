@@ -231,38 +231,57 @@ def fig_omp_per_thread(results, out, threads=None, integrand="heavy",
 
 
 # ------------------------------- Fig 8: OpenMP weak scaling ---------------
-def fig_omp_weak(results, out, rule="trapezoid"):
+def fig_omp_weak(results, out, rule="trapezoid", schedule="static"):
+    """Samme oppsett som fig 5 (MPI): (a) strong og (b) weak effektivitet."""
     df = load(results, "omp.csv")
     if df is None:
         return
-    df = omp_scaling(df, "weak")
-    df = df[df.rule == rule]
+    if "scaling" not in df.columns:
+        df = df.assign(scaling="strong")
+    df = df[(df.rule == rule) & (df.schedule == schedule)]
     if df.empty:
-        print("  hopper over OpenMP weak scaling (ingen weak-data i omp.csv)")
+        print("  hopper over fig8 (ingen data for valgt rule/schedule)")
         return
-    s = summarize(df, ["integrand", "schedule", "chunk", "threads"])
-    t1 = s[s.threads == 1].set_index(["integrand", "schedule", "chunk"])["median"]
-    s["eff"] = s.apply(lambda r: t1[(r.integrand, r.schedule, r.chunk)]
-                       / r["median"], axis=1)
+    chunk = df.chunk.min()
+    df = df[df.chunk == chunk]
+    s = summarize(df, ["scaling", "integrand", "threads"])
+    fig, axes = plt.subplots(1, 2, figsize=(FULL_W, 2.3))
+
+    # (a) strong scaling: effektivitet = T1 / (p * Tp)
+    ax = axes[0]
+    st = s[s.scaling == "strong"]
+    for integrand, color in (("smooth", BLUE), ("heavy", ORANGE)):
+        g = st[st.integrand == integrand].sort_values("threads")
+        if g.empty:
+            continue
+        t1 = g[g.threads == 1]["median"].iloc[0]
+        ax.plot(g.threads, t1 / (g.threads * g["median"]), "o-", color=color,
+                label=INTEGRAND_LABEL[integrand])
+    ax.set_title("(a) Strong scaling, fixed n", loc="left")
+    ax.set_ylabel(r"Efficiency $T_1 / (p\,T_p)$")
+
+    # (b) weak scaling: effektivitet = T1 / Tp når n = n0 * p
+    ax = axes[1]
+    wk = s[s.scaling == "weak"]
+    for integrand, color in (("smooth", BLUE), ("heavy", ORANGE)):
+        g = wk[wk.integrand == integrand].sort_values("threads")
+        if g.empty:
+            continue
+        t1 = g[g.threads == 1]["median"].iloc[0]
+        ax.plot(g.threads, t1 / g["median"], "o-", color=color,
+                label=INTEGRAND_LABEL[integrand])
+    ax.set_title(r"(b) Weak scaling, $n = n_0 \cdot p$", loc="left")
+    ax.set_ylabel(r"Efficiency $T_1 / T_p$")
 
     threads = sorted(s.threads.unique())
-    fig, axes = plt.subplots(1, 2, figsize=(FULL_W, 2.3), sharey=True)
-    for ax, integrand in zip(axes, ["smooth", "heavy"]):
-        ax.axhline(1, color=GREY, lw=1, ls="--", label="Ideal")
-        si = s[s.integrand == integrand]
-        for sched in [x for x in SCHED_COLOR if x in set(si.schedule)]:
-            for chunk, g in si[si.schedule == sched].groupby("chunk"):
-                g = g.sort_values("threads")
-                ax.plot(g.threads, g.eff, "o-", color=SCHED_COLOR[sched],
-                        label=f"{sched}, {chunk_label(chunk)}")
-        ax.set_title(INTEGRAND_LABEL[integrand] + r", $n = n_0 \cdot p$",
-                     loc="left")
-        ax.set_xlabel("Number of threads p")
-        pow2_axis(ax, threads)
+    for ax in axes:
+        ax.axhline(1, color=GREY, lw=1, ls="--")
         ax.set_ylim(0, 1.15)
+        ax.set_xlabel(f"Number of OpenMP threads p ({schedule}, "
+                      f"{chunk_label(chunk)})")
+        pow2_axis(ax, threads)
         ax.legend(loc="lower left")
-    axes[0].set_ylabel(r"Weak efficiency $T_1 / T_p$")
-    save(fig, out, f"fig8_omp_weak_{rule}")
+    save(fig, out, f"fig8_omp_scaling_{rule}")
 
 
 # ---------------------------- Fig 5: MPI strong + weak scaling -------------
@@ -377,6 +396,65 @@ def fig_mpi_dist(results, out, rule="trapezoid"):
     ax.legend(loc="lower left")
     save(fig, out, f"fig7_mpi_block_vs_cyclic_{rule}")
 
+# ------------------ Fig 9: metning ved liten n (strong scaling) -------------
+def _small_runs(results, kind, col):
+    """Strong-scaling-data for f (smooth, trapes) for alle n: results/small/
+    <kind>_n*.csv pluss hovedkjøringen med n = 1e8 (results/<kind>.csv)."""
+    import glob
+    frames = [pd.read_csv(f) for f in
+              sorted(glob.glob(os.path.join(results, "small", f"{kind}_n*.csv")))]
+    main = os.path.join(results, f"{kind}.csv")
+    if os.path.exists(main):
+        frames.append(pd.read_csv(main))
+    if not frames:
+        return None
+    df = pd.concat(frames, ignore_index=True)
+    if "scaling" in df.columns:
+        df = df[df.scaling == "strong"]
+    if kind == "omp":
+        df = df[df.schedule == "static"]
+    else:
+        df = with_dist(df)
+        df = df[df.dist == "block"]
+    df = df[(df.rule == "trapezoid") & (df.integrand == "smooth")]
+    return df.groupby(["n", col])["time_s"].agg(["median", "min", "max"]).reset_index()
+
+
+def fig_small_n(results, out):
+    """Efficiency mot p for flere n. Søylene: min-max over repetisjonene."""
+    panels = [("omp", "threads", "Number of threads p", "(a) OpenMP, static"),
+              ("mpi", "procs", "Number of MPI processes p", "(b) MPI, block")]
+    data = [(_small_runs(results, k, c), c, xl, t) for k, c, xl, t in panels]
+    data = [d for d in data if d[0] is not None and d[0].n.nunique() > 1]
+    if not data:
+        print("  hopper over fig9 (trenger results/small/*.csv)")
+        return
+    markers = ["o", "s", "^", "D", "v", "P"]
+    colors = [BLUE, ORANGE, AQUA, YELLOW, INK2, INK]
+    fig, axes = plt.subplots(1, len(data), figsize=(FULL_W if len(data) > 1 else COL_W, 2.3),
+                             squeeze=False)
+    for ax, (s, col, xlabel, title) in zip(axes[0], data):
+        for i, n in enumerate(sorted(s.n.unique())):
+            g = s[s.n == n].sort_values(col)
+            if (g[col] == 1).sum() == 0:
+                continue
+            t1 = g[g[col] == 1]["median"].iloc[0]
+            p = g[col].values
+            eff = t1 / (p * g["median"].values)
+            lo = eff - t1 / (p * g["max"].values)     # tregeste kjøring
+            hi = t1 / (p * g["min"].values) - eff     # raskeste kjøring
+            ax.errorbar(p, eff, yerr=[lo, hi], marker=markers[i % 6],
+                        color=colors[i % 6], capsize=2, lw=1.2,
+                        label=rf"$n = 10^{{{int(round(np.log10(n)))}}}$")
+        ax.axhline(1, color=GREY, lw=1, ls="--", label="Ideal")
+        ax.set_ylim(0, 1.15)
+        ax.set_xlabel(xlabel)
+        ax.set_title(title + r", $f(x)=e^x$, strong scaling", loc="left")
+        pow2_axis(ax, sorted(s[col].unique()))
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, -0.06), ncol=6)
+    axes[0][0].set_ylabel(r"Efficiency $T_1 / (p\,T_p)$")
+    save(fig, out, "fig9_small_n_saturation")
 
 def main():
     ap = argparse.ArgumentParser()
@@ -386,15 +464,16 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     fig_convergence(args.results, args.out)
     fig_cost_profile(args.out)
-    fig_omp_scaling(args.results, args.out)
-    fig_omp_per_thread(args.results, args.out)
-    fig_mpi_scaling(args.results, args.out)
-    fig_mpi_breakdown(args.results, args.out)
-    fig_mpi_dist(args.results, args.out)
+    # fig_omp_scaling(args.results, args.out)
+    fig_omp_per_thread(args.results, args.out, rule="simpson")
+    # fig_mpi_scaling(args.results, args.out)
+    fig_mpi_breakdown(args.results, args.out, rule="simpson")
+    fig_mpi_dist(args.results, args.out, rule="simpson")
     fig_omp_scaling(args.results, args.out, rule="simpson")
     fig_mpi_scaling(args.results, args.out, rule="simpson")
-    fig_omp_weak(args.results, args.out)
+    # fig_omp_weak(args.results, args.out)
     fig_omp_weak(args.results, args.out, rule="simpson")
+    fig_small_n(args.results, args.out)
 
 if __name__ == "__main__":
     main()
