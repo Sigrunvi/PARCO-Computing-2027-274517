@@ -1,6 +1,6 @@
-date:     2026-12-11T18:17:31+01:00
-host:     hpc3-c03-n19.unitn.it
-commit:   19c4475 (uncommitted changes)
+date:     2026-12-11T19:45:15+01:00
+host:     hpc3-c12-n22.unitn.it
+commit:   477d3ce
 compiler: gcc (GCC) 14.2.0
-cpu:      Intel(R) Xeon(R) Gold 5118 CPU @ 2.30GHz
+cpu:      Intel(R) Xeon(R) Gold 6252N CPU @ 2.30GHz
 reps:     5 (+1 warm-up, not saved)
