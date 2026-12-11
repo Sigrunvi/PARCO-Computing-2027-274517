@@ -68,14 +68,6 @@ int main(int argc, char **argv) {
     double (*fns[2])(double) = {f, g};
     const char *fnames[2] = {"smooth", "heavy"};
 
-    /* Oppvarming uten timing: oppretter trådene og vekker kjernene før
-       første måling (hver repetisjon er en ny prosess). */
-    #pragma omp parallel
-    {
-        volatile double x = 0.0;
-        for (int i = 0; i < 10000000; i++) x += 1e-9;
-    }
-
     for (int k = 0; k < 2; k++) {
         double t0 = omp_get_wtime();
         double r = rule(fns[k], a, b, n, thread_times);
