@@ -31,7 +31,7 @@ META="${OUT%.csv}_meta.txt"
 {
   echo "date:      $(date -Iseconds)"
   echo "host:      $(hostname)"
-  echo "commit:    $(git rev-parse --short HEAD 2>/dev/null || echo unknown)$(git diff --quiet 2>/dev/null || echo ' (uncommitted changes)')"
+  echo "commit:   $COMMIT"
   echo "compiler:  $(gcc --version | head -n1)"
   echo "cpu:       $(lscpu 2>/dev/null | grep 'Model name' | sed 's/Model name:[[:space:]]*//' || sysctl -n machdep.cpu.brand_string 2>/dev/null || echo unknown)"
   echo "cores:     $(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo unknown)"
