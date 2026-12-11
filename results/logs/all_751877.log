@@ -1,4 +1,11 @@
-job: 738266.hpc3-head1.unitn.it
+job:   751877.hpc3-head1.unitn.it
+start: 2026-12-11T10:50:02+01:00
+--- nodes / CPU ---
+     16 hpc3-c11-n26.unitn.it
+     16 hpc3-c13-n09.unitn.it
+hpc3-c11-n26.unitn.it: Intel(R) Xeon(R) Gold 6252N CPU @ 2.30GHz
+hpc3-c13-n09.unitn.it: Intel(R) Xeon(R) Gold 6418H
+--- serial (10:50:05) ---
   ferdig: n=10
   ferdig: n=20
   ferdig: n=50
@@ -22,6 +29,7 @@ job: 738266.hpc3-head1.unitn.it
   ferdig: n=50000000
   ferdig: n=100000000
 Lagret 440 målinger i results/serial.csv  (metadata: results/serial_meta.txt)
+--- openmp (10:52:07) ---
   ferdig: schedule=static threads=1
   ferdig: schedule=static threads=2
   ferdig: schedule=static threads=4
@@ -38,3 +46,12 @@ Lagret 440 målinger i results/serial.csv  (metadata: results/serial_meta.txt)
   ferdig: schedule=guided threads=8
   ferdig: schedule=guided threads=16
 Lagret 300 målinger i results/omp.csv  (metadata: results/omp_meta.txt, per tråd: results/omp_threads.csv)
+--- mpi (10:58:59) ---
+  ferdig: procs=1
+  ferdig: procs=2
+  ferdig: procs=4
+  ferdig: procs=8
+  ferdig: procs=16
+  ferdig: procs=32
+Lagret 480 målinger i results/mpi.csv og 2520 i results/mpi_ranks.csv  (metadata: results/mpi_meta.txt)
+end:   2026-12-11T11:06:41+01:00

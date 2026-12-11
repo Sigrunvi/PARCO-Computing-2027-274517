@@ -143,11 +143,11 @@ def fig_cost_profile(out, a=0.0, b=20.0):
     terms = [taylor_terms(v) for v in x]
     fig, ax = plt.subplots(figsize=(COL_W, 1.8))
     ax.plot(x, terms, color=ORANGE, label="g(x)")
-    ax.axhline(1, color=BLUE, label="f(x) = exp(x): one libm call")
+    ax.axhline(1, color=BLUE, label="f(x) = exp(x): constant cost")
     # skraver hva siste av 4 blokker (static / MPI-blokk) får
     ax.axvspan(a + 0.75 * (b - a), b, color=GREY, alpha=0.15, lw=0)
-    ax.annotate("block of last\nthread/rank (p = 4)", (a + 0.875 * (b - a), 3),
-                ha="center", fontsize=7, color=INK2)
+    # ax.annotate("block of last\nthread/rank (p = 4)", (a + 0.875 * (b - a), 3),
+    #            ha="center", fontsize=7, color=INK2)
     ax.set_xlabel("x")
     ax.set_ylabel("Taylor terms per call")
     ax.set_ylim(bottom=0)

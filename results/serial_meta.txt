@@ -1,6 +1,6 @@
-date:     2026-12-09T13:21:33+01:00
-host:     hpc3-c13-n14.unitn.it
-commit:   2eebed7 (uncommitted changes)
+date:     2026-12-11T10:50:05+01:00
+host:     hpc3-c13-n09.unitn.it
+commit:   c048af2 (uncommitted changes)
 compiler: gcc (GCC) 14.2.0
 cpu:      Intel(R) Xeon(R) Gold 6418H
 reps:     5 (+1 warm-up, not saved)
