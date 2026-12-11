@@ -1,8 +1,8 @@
-date:      2026-12-11T16:42:03+01:00
-host:      hpc3-c12-n20.unitn.it
-commit:    70940a9 (uncommitted changes)
+date:      2026-12-11T18:17:19+01:00
+host:      hpc3-c03-n06.unitn.it
+commit:    19c4475 (uncommitted changes)
 compiler:  gcc (GCC) 14.2.0
-cpu:       Intel(R) Xeon(R) Gold 6252N CPU @ 2.30GHz
+cpu:       Intel(R) Xeon(R) Gold 5118 CPU @ 2.30GHz
 cores:     16
 n:         strong=100000  weak=10000000*p
 scalings:  strong
@@ -13,4 +13,4 @@ omp_proc_bind: close
 omp_places:    cores
 cflags:    gcc -O2 -Wall -std=gnu11 -fopenmp src/omp.c src/integrand.c -o bin/omp_trap -lm
 modules:   GCCcore/14.2.0:zlib/1.3.1-GCCcore-14.2.0:binutils/2.42-GCCcore-14.2.0:GCC/14.2.0:numactl/2.0.19-GCCcore-14.2.0:UCX/1.18.0-GCCcore-14.2.0:MPICH/4.3.0-GCC-14.2.0
-job:       753363.hpc3-head1.unitn.it
+job:       753919.hpc3-head1.unitn.it

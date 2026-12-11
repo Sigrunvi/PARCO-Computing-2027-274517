@@ -1,0 +1,16 @@
+job:   753908.hpc3-head1.unitn.it
+start: 2026-12-11T18:15:58+01:00
+     16 hpc3-c13-n08.unitn.it
+     16 hpc3-c13-n13.unitn.it
+--- n = 100000 (18:15:59) ---
+  ferdig: strong schedule=static threads=1
+  ferdig: strong schedule=static threads=2
+  ferdig: strong schedule=static threads=4
+  ferdig: strong schedule=static threads=8
+  ferdig: strong schedule=static threads=16
+Lagret 200 målinger i results/small/omp_n100000.csv  (metadata: results/small/omp_n100000_meta.txt, per tråd: results/small/omp_threads_n100000.csv)
+  ferdig: procs=1
+  ferdig: procs=2
+  ferdig: procs=4
+  ferdig: procs=8
+  ferdig: procs=16

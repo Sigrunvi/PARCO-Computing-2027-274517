@@ -416,7 +416,7 @@ def _small_runs(results, kind, col):
     else:
         df = with_dist(df)
         df = df[df.dist == "block"]
-    df = df[(df.rule == "trapezoid") & (df.integrand == "smooth")]
+    df = df[(df.rule == "simpson") & (df.integrand == "smooth")]
     return df.groupby(["n", col])["time_s"].agg(["median", "min", "max"]).reset_index()
 
 
