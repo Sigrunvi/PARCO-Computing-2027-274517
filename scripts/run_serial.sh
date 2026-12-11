@@ -8,6 +8,9 @@
 
 set -euo pipefail
 
+COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+git diff --quiet HEAD -- . ':(top,exclude)results' 2>/dev/null || COMMIT="$COMMIT (uncommitted changes)"
+
 REPS=${REPS:-5}              # antall målinger per N (etter oppvarming)
 MAX_N=${MAX_N:-100000000}    # største N
 OUT=${OUT:-results/serial.csv}

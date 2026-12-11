@@ -12,6 +12,9 @@
 
 set -euo pipefail
 
+COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+git diff --quiet HEAD -- . ':(top,exclude)results' 2>/dev/null || COMMIT="$COMMIT (uncommitted changes)"
+
 N=${N:-100000000}          # strong: fast n
 N0=${N0:-10000000}         # weak: n per prosess (partall for Simpson)
 PROCS=${PROCS:-"1 2 4 8 16 32"}

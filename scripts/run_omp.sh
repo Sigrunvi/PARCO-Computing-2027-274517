@@ -9,6 +9,9 @@
 
 set -euo pipefail
 
+COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+git diff --quiet HEAD -- . ':(top,exclude)results' 2>/dev/null || COMMIT="$COMMIT (uncommitted changes)"
+
 N=${N:-100000000}                                      # fast N (sterk skalering)
 N0=${N0:-10000000}                                     # svak: n per tråd (partall for Simpson)
 SCALINGS=${SCALINGS:-"strong weak"}
