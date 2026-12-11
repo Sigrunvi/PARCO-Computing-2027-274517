@@ -51,7 +51,8 @@ for scaling in $SCALINGS; do
 for s in $SCHEDULES; do
   for p in $THREADS; do
     n=$N; [ "$scaling" = weak ] && n=$((N0 * p))
-    for rule in trap simpson; do
+    for rule in simpson; do
+    #for rule in trap simpson; do
       bin=./bin/omp_$rule
       export OMP_NUM_THREADS="$p" OMP_SCHEDULE="$s"
       sched=${s%%,*}; chunk=${s#*,}; [ "$chunk" = "$s" ] && chunk=0

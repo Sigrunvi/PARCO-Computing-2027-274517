@@ -53,7 +53,8 @@ echo "rule,integrand,n,procs,rep,rank,t_comp,t_reduce,dist" > "$RANKS"
 run() {   # $1=scaling $2=procs $3=n
   local scaling=$1 p=$2 n=$3
   for dist in $DISTS; do
-  for rule in trap simpson; do
+  for rule in simpson; do
+  #for rule in trap simpson; do
     bin=./bin/mpi_$rule
     [ "$dist" = cyclic ] && bin=./bin/mpi_${rule}_cyclic
     mpirun $HOSTS $MPI_BIND -np "$p" "$bin" "$n" > /dev/null          # oppvarming
